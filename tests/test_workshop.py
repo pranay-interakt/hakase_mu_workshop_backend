@@ -543,3 +543,19 @@ def test_admin_content_holds_the_answers_and_students_never_get_it(app, admin: T
 
 def test_health(app) -> None:
     assert TestClient(app).get("/api/health").json() == {"ok": True}
+
+
+def test_finishing_a_step_takes_a_student_off_the_help_list(app, admin: TestClient, session: dict) -> None:
+    sid = session["id"]
+    admin.post(f"/api/admin/sessions/{sid}/part", json={"part": 1})
+    asha = join(app, session["code"], "Asha")
+    asha.post("/api/me/stuck", json={"stuck": True})
+    help_list = admin.get(f"/api/admin/sessions/{sid}/live").json()["help"]
+    assert help_list[0]["name"] == "Asha" and help_list[0]["step"] == 1
+    asha.post("/api/me/run", json={"step": 1, "code": "CL / V"})  # tests green, not done yet
+    assert admin.get(f"/api/admin/sessions/{sid}/live").json()["help"]
+    finish_steps(asha, 1)
+    assert admin.get(f"/api/admin/sessions/{sid}/live").json()["help"] == []
+    assert asha.get("/api/me").json()["me"]["stuck"] is False
+    roster = admin.get(f"/api/admin/sessions/{sid}/live").json()["roster"]
+    assert roster[0]["on_step"] == 2

@@ -28,7 +28,7 @@ from ..content.drug import (
 from ..db import now
 from ..notebook import notebook_for
 from ..pk import grading
-from ..pk.expr import show
+from ..pk.expr import short, show
 from ..pk.model import area_to_last, tail_area
 from ..pk.tool import analyse, check_plan, score_plan, simulate
 from ..results import board, poll_counts, quiz_results
@@ -90,7 +90,13 @@ def _answer_view(question: course.Question, work: dict[str, Any], fns, vol) -> d
     checked = grading.check_answer(question, line, fns, vol)
     if not checked["right"]:
         return None
-    return {"line": line, "output": checked["output"], "units": question.units, "lesson": question.lesson(vol)}
+    return {
+        "line": line,
+        "output": checked["output"],
+        "display": short(checked["value"]),
+        "units": question.units,
+        "lesson": question.lesson(vol),
+    }
 
 
 def status(work: dict[str, Any], vol: dict[str, Any], part: int) -> dict[str, Any]:
@@ -196,8 +202,9 @@ def router(ctx: Context) -> APIRouter:
         """Change a student's work and keep their done steps and clearance up to date, in one transaction."""
         vol = volunteer(person["volunteer"])
         with db.write() as dbx:
-            row = dbx.execute("SELECT progress FROM participants WHERE id = ?", (person["id"],)).fetchone()
+            row = dbx.execute("SELECT progress, done FROM participants WHERE id = ?", (person["id"],)).fetchone()
             work = works.read(row["progress"] if row else None)
+            before = set(json.loads(row["done"] or "[]")) if row else set()
             change(work)
             done = grading.done_steps(work, vol)
             clearance = grading.solved_value(work, "q7") if 7 in done else None
@@ -206,6 +213,9 @@ def router(ctx: Context) -> APIRouter:
                 "UPDATE participants SET progress = ?, step = ?, done = ?, clearance = ?, last_seen = ? WHERE id = ?",
                 (text, work["screen"], json.dumps(done), clearance, now(), person["id"]),
             )
+            # A student who was stuck and has now finished a step has moved on: off the help list.
+            if set(done) - before:
+                dbx.execute("UPDATE participants SET stuck_since = NULL WHERE id = ?", (person["id"],))
         return work
 
     # -- live state --------------------------------------------------------------------------

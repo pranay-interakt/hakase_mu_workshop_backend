@@ -31,6 +31,7 @@ def notebook_for(work: dict[str, Any], name: str, samples: list[list[float]], do
     own = sim["patient"] == "custom"
     F = sim["F"] if own else TABLETS[sim["tablet"]]["F"]
     ka = sim["ka"] if own else TABLETS[sim["tablet"]]["ka"]
+
     def body(step) -> str:
         return clean_line(work["code"].get(step.fn, "")) or step.code
 

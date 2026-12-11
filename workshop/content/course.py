@@ -357,6 +357,17 @@ PARTS: list[Part] = [
 ]
 PART_BY_N = {part.n: part for part in PARTS}
 
+#: What to do now, for the control room, by part (0 the lobby, 5 the wrap-up).
+GUIDE = {
+    0: "Put the projector view up so students can join. When most are in, ask the warm-up poll, then run the quiz.",
+    1: "Ask the poll first, then let them work. Open Part 2 when most are done; whoever finishes early gets a question to wait with.",
+    2: "Ask the poll first. Step 4's formula is long: tell them to copy it. Open Part 3 when most are done.",
+    3: "Ask the poll first. As clearances come in, the projector draws the whole class. Open Part 4 when most are done.",
+    4: "Let them try Simulate, Analyse and the input sets for a few minutes, then open the challenge. Show the leaderboard at the end.",
+    5: "Run the same quiz again and show the answers: the projector compares before and after. Remind them to download their notebook.",
+}
+
+
 POLLS: dict[str, dict[str, Any]] = {
     "p0": {
         "part": 0,

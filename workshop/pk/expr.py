@@ -284,6 +284,18 @@ def functions_called(line: str) -> set[str]:
     return {name for node in ast.walk(body) if isinstance(node, ast.Call) and (name := _bare(node.func))}
 
 
+def short(value: float | None) -> str:
+    """A number for a big display: three significant figures, 8.66 or 3.18."""
+    if value is None or not math.isfinite(value):
+        return show(value)
+    if value == 0:
+        return "0"
+    if abs(value) >= 1000:
+        return f"{round(value):,}"
+    text = f"{value:.3g}"
+    return text if "e" not in text else show(value)
+
+
 def show(value: float | None) -> str:
     """A number as Python would print it, kept short: 0.08, 8.6643, 125."""
     if value is None:

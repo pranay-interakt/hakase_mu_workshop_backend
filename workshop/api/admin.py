@@ -64,6 +64,7 @@ def content_view() -> dict[str, Any]:
     """Everything, answers included, for the control room and the projector."""
     return {
         "title": TITLE,
+        "guide": {str(k): v for k, v in course.GUIDE.items()},
         "parts": [
             {
                 "n": p.n,
@@ -223,7 +224,7 @@ def router(ctx: Context) -> APIRouter:
             row["participant_id"]
             for row in db.read("SELECT participant_id FROM votes WHERE session_id = ? AND poll = 'p0'", (sid,))
         }
-        roster, finished_count, stuck_count = [], 0, 0
+        roster, finished_count, stuck_count, built = [], 0, 0, 0
         for row in db.read("SELECT * FROM participants WHERE session_id = ? ORDER BY joined_at", (sid,)):
             done = json.loads(row["done"] or "[]")
             if s["part"] == 0:
@@ -235,6 +236,7 @@ def router(ctx: Context) -> APIRouter:
             else:
                 finished = all(n in done for n in part_steps)
             is_stuck = row["stuck_since"] is not None
+            built += len(done) == len(course.STEPS)
             finished_count += finished
             stuck_count += is_stuck and not finished
             roster.append(
@@ -243,6 +245,8 @@ def router(ctx: Context) -> APIRouter:
                     "name": row["name"],
                     "volunteer": row["volunteer"],
                     "step": row["step"],
+                    # The step they are working on: the first one not done yet (8: the tool).
+                    "on_step": next((n for n in range(1, len(course.STEPS) + 1) if n not in done), len(course.STEPS) + 1),
                     "done": done,
                     "finished": finished,
                     "stuck_since": row["stuck_since"],
@@ -257,7 +261,7 @@ def router(ctx: Context) -> APIRouter:
                 {
                     "id": r["id"],
                     "name": r["name"],
-                    "step": r["step"],
+                    "step": r["on_step"],
                     "since": r["stuck_since"],
                     "waiting": max(0, int((t - r["stuck_since"]) // 60)),
                 }
@@ -281,7 +285,10 @@ def router(ctx: Context) -> APIRouter:
             if 0 < one["value"] < 50:
                 rows.setdefault(one["volunteer"], []).append(one["value"])
         clearance_rows: list[dict[str, Any]] = sorted(
-            ({"volunteer": v, "values": vals, "mid": round(sum(vals) / len(vals), 2)} for v, vals in rows.items()),
+            (
+                {"volunteer": v, "values": vals, "students": len(vals), "mid": round(sum(vals) / len(vals), 2)}
+                for v, vals in rows.items()
+            ),
             key=lambda r: float(r["mid"]),
         )
         share = (lambda n: round(100 * n / joined, 1)) if joined else (lambda n: 0)
@@ -304,6 +311,7 @@ def router(ctx: Context) -> APIRouter:
                 "done": finished_count,
                 "stuck": stuck_count,
                 "working": joined - finished_count - stuck_count,
+                "built": built,
             },
             "shares": {
                 "done": share(finished_count),

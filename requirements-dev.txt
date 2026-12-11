@@ -1,6 +1,6 @@
 -r requirements.txt
 pytest==9.2.0
 httpx==0.29.0
-scipy
-ruff
-mypy
+scipy==1.17.1
+ruff==0.17.7
+mypy==2.4.1

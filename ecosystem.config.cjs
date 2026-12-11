@@ -1,14 +1,24 @@
 // pm2 runs the API: from this folder, `pm2 start ecosystem.config.cjs`, then `pm2 save`.
-// Settings come from backend/.env (see .env.example). This file is the
-// workshop's own: it does not touch any other app's pm2 setup.
+// Settings come from .env (see .env.example). This file is the workshop's
+// own: it does not touch any other app's pm2 setup.
+const fs = require("fs");
 const path = require("path");
+
+const python = path.join(__dirname, ".venv", "bin", "python");
+if (!fs.existsSync(python)) {
+  throw new Error(
+    "No .venv in " + __dirname + ". First run:\n" +
+    "  python3 -m venv .venv && .venv/bin/pip install -r requirements.txt"
+  );
+}
+fs.mkdirSync(path.join(__dirname, "logs"), { recursive: true });
 
 module.exports = {
   apps: [
     {
       name: "hakase-workshop-api",
       cwd: __dirname,
-      script: path.join(__dirname, ".venv", "bin", "python"),
+      script: python,
       args: "-m workshop serve",
       interpreter: "none",
       autorestart: true,

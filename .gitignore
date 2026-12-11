@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local settings and data
+.env
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# pm2 logs (the folder itself is kept)
+logs/*.log
+
+.DS_Store

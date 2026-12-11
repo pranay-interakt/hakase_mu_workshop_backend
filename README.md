@@ -1,11 +1,14 @@
 # Hakase Workshop: backend (the API)
 
-Python 3.11+, FastAPI, SQLite. It does every calculation: the students' Python (read safely, never run as real code), the tests, the answers, the tool, the challenge, the notebook, the QR code. It does not serve the pages: that is the [frontend](../frontend).
+Python 3.11+, FastAPI, SQLite. It does every calculation: the students' Python (read safely, never run as real code), the tests, the answers, the tool, the challenge, the notebook, the QR code. It does not serve the pages: that is the frontend, in its own repo: [hakase_mu_workshop](https://github.com/pranay-interakt/hakase_mu_workshop).
 
 ## Set up
 
+Python 3.11 or newer (3.12+ recommended).
+
 ```bash
-cd backend
+git clone https://github.com/pranay-interakt/hakase_mu_workshop_backend.git
+cd hakase_mu_workshop_backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 cp .env.example .env                                          # the defaults work
@@ -19,7 +22,7 @@ The database is one file (`data/workshop.db` by default). It is created on first
 | | Command |
 |---|---|
 | On your laptop | `.venv/bin/python -m workshop serve` → http://127.0.0.1:8040 |
-| On a server, with **pm2** | `pm2 start ecosystem.config.cjs && pm2 save` |
+| On a server, with **pm2** | `cp .env.example .env`, then `pm2 start ecosystem.config.cjs && pm2 save` |
 | Restart after an update | `git pull && .venv/bin/pip install -r requirements.txt && pm2 restart hakase-workshop-api` |
 | Logs | `pm2 logs hakase-workshop-api` (also `logs/api.out.log`, `logs/api.err.log`) |
 | Check it is up | `curl http://127.0.0.1:8040/api/health` → `{"ok":true}` |
@@ -51,6 +54,14 @@ The database is one file (`data/workshop.db` by default). It is created on first
 .venv/bin/ruff check workshop tests && .venv/bin/mypy workshop
 ```
 
+End-to-end and load scripts (run against a live API and frontend; the e2e ones need `.venv/bin/pip install playwright && .venv/bin/playwright install chromium`, and an instructor `pranay@hakase.ai` with password `a-long-enough-passphrase` in a **test** database):
+
+```bash
+.venv/bin/python scripts/e2e/walk.py out/            # a whole session in Chrome, laptop or --phone
+.venv/bin/python scripts/e2e/resilience.py out/ --stop "…" --start "…"   # reload, new laptop, API down
+.venv/bin/python scripts/load/class.py --students 100 --seconds 120
+```
+
 `tests/test_published_values.py` checks every number against its published source (FDA label, Ogilvie 1978, Jusko 1976, the published fit of the Theoph data). `tests/test_expr.py` checks that students' Python is read safely: only arithmetic and maths functions get through.
 
 ## The API, in short
@@ -76,5 +87,6 @@ workshop/
   pk/              expr.py (safe Python), model.py (right answers), grading.py, tool.py
   db.py, security.py, work.py, results.py, notebook.py
 tests/             pytest
+scripts/           e2e (Playwright) and load tests
 ecosystem.config.cjs   pm2
 ```
